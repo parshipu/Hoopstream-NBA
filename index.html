@@ -123,7 +123,23 @@ renderWatchGames();
  document.getElementById("updated").textContent="Updated "+new Date().toLocaleTimeString()+" · Refreshes every 30 seconds";
  }catch(e){document.getElementById("updated").textContent="Scoreboard unavailable. Try refreshing."}
 }
-function renderGames(){
+function renderGames(){ function renderWatchGames(){
+ const select=document.getElementById("watch-game");
+ if(!select)return;
+
+ const previous=select.value;
+
+ select.innerHTML='<option value="">Select an NBA game</option>';
+
+ events.forEach(game=>{
+  const option=document.createElement("option");
+  option.value=game.id;
+  option.textContent=game.name;
+  select.appendChild(option);
+ });
+
+ if(previous)select.value=previous;
+}
  let q=document.getElementById("search").value.toLowerCase();
  let list=events.filter(g=>g.name.toLowerCase().includes(q));
  if(!list.length){document.getElementById("games").innerHTML="<p>No games found right now.</p>";return}
