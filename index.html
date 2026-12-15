@@ -141,5 +141,23 @@ function renderGames(){
 renderTeams();renderFavorites();loadGames();
 setInterval(loadGames,30000);
 </script>
+<section class="card" id="hoop-player">
+  <h2>📺 HoopStream Player</h2>
+  <p id="player-status">Free authorized basketball broadcasts</p>
+
+  <video
+    id="hoop-video"
+    controls
+    playsinline
+    style="width:100%;background:#000;border-radius:12px"
+  >
+    Your browser does not support video playback.
+  </video>
+
+  <p class="small">
+    Live NBA broadcasts appear here only when an authorized
+    free video source is available.
+  </p>
+</section>
 </body>
 </html>
