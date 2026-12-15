@@ -7,22 +7,27 @@
 <title>HoopStream NBA</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080d18;color:white;font-family:Arial,sans-serif}
+body{margin:0;background:#080d18;color:#fff;font-family:Arial,sans-serif}
 header{padding:22px;background:#111b2d;border-bottom:1px solid #293750}
-h1{color:#ff923e;margin:0;font-size:27px}
+h1{margin:0;color:#ff923e;font-size:28px}
 header p,.muted{color:#aab7ca}
 main{max-width:850px;margin:auto;padding:16px}
 .panel{background:#141e30;border:1px solid #2b3a53;border-radius:15px;padding:16px;margin-bottom:15px}
 h2{font-size:19px;margin-top:0}
-input,select{width:100%;padding:13px;margin:6px 0;background:#0b1423;color:white;border:1px solid #34445e;border-radius:9px;font-size:15px}
+input{width:100%;padding:13px;margin:8px 0;background:#0b1423;color:white;border:1px solid #34445e;border-radius:9px;font-size:15px}
 button{background:#ff923e;color:#101521;border:0;border-radius:9px;padding:12px;font-weight:bold}
+.secondary{background:#26364f;color:white}
+.game{padding:15px 0;border-bottom:1px solid #344056}
+.game:last-child{border:0}
+.teams{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.score{font-size:23px;font-weight:bold;white-space:nowrap}
+.status{font-size:12px;color:#aab7ca;margin-top:7px}
+.live{color:#ff6262;font-weight:bold}
+a{color:#ffad70}
+.small{font-size:12px;color:#aab7ca}
 .team-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .team{background:#202d43;color:white;text-align:left;padding:12px;border-radius:9px}
 .team.active{outline:2px solid #ff923e}
-.game{padding:14px 0;border-bottom:1px solid #344056}
-.game:last-child{border:0}
-a{color:#ffad70}
-.small{font-size:12px;color:#aab7ca}
 </style>
 </head>
 <body>
@@ -32,26 +37,28 @@ a{color:#ffad70}
 </header>
 <main>
 <section class="panel">
-<h2>⭐ Choose Your Teams</h2>
-<input id="teamSearch" placeholder="Search teams..." oninput="showTeams()">
+<h2>⭐ Favorite Teams</h2>
+<input id="teamSearch" placeholder="Search NBA teams..." oninput="showTeams()">
 <div id="teams" class="team-grid"></div>
-<p class="small">Tap a team to add or remove it from favorites.</p>
 </section>
 
 <section class="panel">
-<h2>🏀 NBA Game Center</h2>
+<h2>🏆 Scoreboard</h2>
 <input id="gameSearch" placeholder="Search matchups..." oninput="showGames()">
-<button onclick="loadGames()">Refresh Scores</button>
-<div id="games">Loading games...</div>
+<button onclick="favoritesOnly=!favoritesOnly;this.textContent=favoritesOnly?'Show All Games':'Favorites Only';showGames()" class="secondary" id="filterButton">Favorites Only</button>
+<button onclick="loadGames()">Refresh Now ↻</button>
+<p class="small" id="updated">Waiting for scores...</p>
+<div id="games">Loading NBA games...</div>
 </section>
 
 <section class="panel">
-<h2>📺 Official Viewing Options</h2>
-<p>Broadcast availability varies by game and location.</p>
-<p><a href="https://www.nba.com/watch" target="_blank">NBA Watch</a></p>
-<p><a href="https://www.nba.com/schedule" target="_blank">NBA Schedule</a></p>
+<h2>📺 Watch NBA</h2>
+<p>Find official viewing options. Some games require a subscription.</p>
+<p><a href="https://www.nba.com/watch" target="_blank">NBA Official Watch ↗</a></p>
+<p><a href="https://www.nba.com/schedule" target="_blank">Full NBA Schedule ↗</a></p>
 </section>
 </main>
+
 <script>
 const allTeams=[
 "Atlanta Hawks","Boston Celtics","Brooklyn Nets","Charlotte Hornets",
@@ -63,55 +70,82 @@ const allTeams=[
 "Portland Trail Blazers","Sacramento Kings","San Antonio Spurs","Toronto Raptors",
 "Utah Jazz","Washington Wizards"
 ];
+
 let favorites=JSON.parse(localStorage.getItem("hoopFavorites")||"[]");
 let events=[];
+let favoritesOnly=false;
 
 function showTeams(){
  const q=document.getElementById("teamSearch").value.toLowerCase();
- document.getElementById("teams").innerHTML=allTeams.filter(t=>t.toLowerCase().includes(q)).map(t=>
- `<button class="team ${favorites.includes(t)?"active":""}" onclick="toggleFavorite('${t}')">
- ${favorites.includes(t)?"⭐ ":"☆ "}${t}</button>`).join("");
+ document.getElementById("teams").innerHTML=allTeams
+ .filter(t=>t.toLowerCase().includes(q))
+ .map(t=>`<button class="team ${favorites.includes(t)?"active":""}" onclick="toggleFavorite('${t}')">${favorites.includes(t)?"⭐":"☆"} ${t}</button>`).join("");
 }
+
 function toggleFavorite(t){
  favorites=favorites.includes(t)?favorites.filter(x=>x!==t):[...favorites,t];
  localStorage.setItem("hoopFavorites",JSON.stringify(favorites));
- showTeams();showGames();
+ showTeams();
+ showGames();
 }
+
 async function loadGames(){
  const box=document.getElementById("games");
- box.innerHTML="Loading scores...";
+ document.getElementById("updated").textContent="Updating scores...";
  try{
- const r=await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard");
- const d=await r.json();
- events=d.events||[];
- showGames();
- }catch(e){box.innerHTML="Unable to load scores. Check your connection."}
+  const response=await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard");
+  if(!response.ok)throw new Error("Network error");
+  const data=await response.json();
+  events=data.events||[];
+  showGames();
+  document.getElementById("updated").textContent="Last updated: "+new Date().toLocaleTimeString()+" · Auto-refreshes every 30 seconds";
+ }catch(e){
+  document.getElementById("updated").textContent="Could not update scores. Try again.";
+  if(!events.length)box.innerHTML="Unable to load games. Check your internet connection.";
+ }
 }
+
 function showGames(){
  const q=document.getElementById("gameSearch").value.toLowerCase();
  const list=events.filter(g=>{
- const c=g.competitions[0];
- const names=c.competitors.map(t=>t.team.displayName);
- const text=names.join(" vs ").toLowerCase();
- const favoriteMatch=favorites.length===0||names.some(n=>favorites.some(f=>n.toLowerCase()===f.toLowerCase()));
- return text.includes(q)&&favoriteMatch;
+  const names=g.competitions[0].competitors.map(t=>t.team.displayName);
+  const matchup=names.join(" vs ").toLowerCase();
+  const favoriteMatch=!favoritesOnly||names.some(n=>favorites.some(f=>n.toLowerCase()===f.toLowerCase()));
+  return matchup.includes(q)&&favoriteMatch;
  });
+
  const box=document.getElementById("games");
- if(!list.length){box.innerHTML="<p>No matching games right now.</p>";return;}
+ if(!list.length){
+  box.innerHTML="<p>No matching games found in the current scoreboard.</p>";
+  return;
+ }
+
  box.innerHTML=list.map(g=>{
- const c=g.competitions[0];
- const teams=c.competitors;
- const status=g.status.type;
- return `<div class="game">
- <strong>${teams.map(t=>t.team.displayName).join(" vs ")}</strong>
- <h2>${teams.map(t=>t.score||"0").join(" - ")}</h2>
- <p class="small">${status.detail}</p>
- <a href="https://www.nba.com/watch" target="_blank">Check viewing options ↗</a>
- </div>`;
+  const c=g.competitions[0];
+  const teams=c.competitors;
+  const status=g.status.type;
+  const isLive=status.state==="in";
+  const scores=teams.map(t=>t.score||"0");
+  const date=new Date(g.date);
+  const gameTime=date.toLocaleString([],{
+   month:"short",day:"numeric",hour:"numeric",minute:"2-digit"
+  });
+  return `<div class="game">
+   <div class="teams">
+    <div><strong>${teams[0].team.abbreviation}</strong><br><span class="small">${teams[0].team.displayName}</span></div>
+    <div class="score">${scores[0]} - ${scores[1]}</div>
+    <div style="text-align:right"><strong>${teams[1].team.abbreviation}</strong><br><span class="small">${teams[1].team.displayName}</span></div>
+   </div>
+   <div class="status ${isLive?"live":""}">${isLive?"🔴 LIVE · ":""}${status.detail||gameTime}</div>
+   <p class="small">${gameTime}</p>
+   <a href="https://www.nba.com/watch" target="_blank">Official viewing options ↗</a>
+  </div>`;
  }).join("");
 }
+
 showTeams();
 loadGames();
+setInterval(loadGames,30000);
 </script>
 </body>
 </html>
