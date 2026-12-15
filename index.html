@@ -119,6 +119,7 @@ async function loadGames(){
  if(!r.ok)throw Error();
  let d=await r.json();events=d.events||[];
  renderGames();
+renderWatchGames();
  document.getElementById("updated").textContent="Updated "+new Date().toLocaleTimeString()+" · Refreshes every 30 seconds";
  }catch(e){document.getElementById("updated").textContent="Scoreboard unavailable. Try refreshing."}
 }
