@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HoopStream NBA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d16;color:#fff;font-family:Arial,sans-serif}
+header{padding:22px 18px;background:#111a2b;border-bottom:1px solid #27334a}
+h1{margin:0;color:#ff8a32;font-size:27px}
+header p{color:#aab5c8;margin:7px 0 0}
+main{padding:18px;max-width:850px;margin:auto}
+h2{font-size:20px}
+.panel{background:#151e30;border:1px solid #283650;border-radius:14px;padding:16px;margin:14px 0}
+input,select{width:100%;padding:13px;margin:7px 0;background:#0c1422;color:white;border:1px solid #34435d;border-radius:9px;font-size:15px}
+button{background:#ff8a32;color:#101522;border:0;padding:12px 16px;border-radius:9px;font-weight:bold;font-size:15px}
+.game{padding:14px 0;border-bottom:1px solid #344056}
+.game:last-child{border:0}
+.muted{color:#aab5c8;font-size:13px}
+a{color:#ffad70}
+</style>
+</head>
+<body>
+<header>
+<h1>🏀 HoopStream NBA</h1>
+<p>Your NBA game center.</p>
+</header>
+<main>
+<div class="panel">
+<h2>Find NBA Games</h2>
+<input id="search" placeholder="Search a team (Lakers, Spurs...)">
+<button onclick="loadGames()">Refresh Games</button>
+<p class="muted">Schedules and scores require an internet connection.</p>
+</div>
+<div class="panel">
+<h2>NBA Games</h2>
+<div id="games">Loading games...</div>
+</div>
+<div class="panel">
+<h2>Where to Watch</h2>
+<p>Broadcast availability depends on your location and subscriptions.</p>
+<p><a href="https://www.nba.com/watch" target="_blank">NBA Official Watch</a></p>
+<p><a href="https://www.nba.com/schedule" target="_blank">Official NBA Schedule</a></p>
+</div>
+</main>
+<script>
+async function loadGames(){
+ const box=document.getElementById("games");
+ const search=document.getElementById("search").value.toLowerCase();
+ box.innerHTML="Loading...";
+ try{
+  const response=await fetch("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard");
+  const data=await response.json();
+  const events=data.events||[];
+  const filtered=events.filter(g=>g.name.toLowerCase().includes(search));
+  if(!filtered.length){box.innerHTML="No matching games found.";return;}
+  box.innerHTML=filtered.map(g=>{
+   const c=g.competitions[0];
+   const teams=c.competitors;
+   const status=g.status.type;
+   return `<div class="game">
+   <strong>${teams.map(t=>t.team.displayName).join(" vs ")}</strong>
+   <p>${teams.map(t=>t.score||"0").join(" - ")}</p>
+   <p class="muted">${status.detail}</p>
+   <a href="https://www.nba.com/watch" target="_blank">Check official viewing options ↗</a>
+   </div>`;
+  }).join("");
+ }catch(e){box.innerHTML="Couldn't load games. Try refreshing.";}
+}
+loadGames();
+</script>
+</body>
+</html>
